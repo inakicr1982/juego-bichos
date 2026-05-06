@@ -1,0 +1,128 @@
+═══════════════════════════════════════════
+  BICHOS - Aplicación Interactiva Infantil
+  Para niños de 4 años
+═══════════════════════════════════════════
+
+PROYECTO CON FINES EDUCATIVOS SIN ÁNIMO DE LUCRO CREADA ÍNTEGRAMENTE CON APLICACIONES DE CÓDIGO ABIERTO
+
+
+DESCRIPCIÓN
+───────────
+Aplicación web interactiva creada con HTML, CSS y JavaScript con temática de insectos y bichos,
+diseñada para niños de 4 años. Incluye dos juegos educativos
+y una introducción animada. 
+
+
+REQUISITOS
+───────────
+- Navegador: Google Chrome o Microsoft Edge (versión reciente)
+- Conexión a internet: solo para cargar las fuentes tipográficas
+  (Boogaloo y Fredoka One de Google Fonts)
+- Pantalla completa: se activa automáticamente al primer toque
+
+
+CÓMO ABRIR LA APLICACIÓN
+─────────────────────────
+1. Abrir la carpeta "bichos"
+2. Hacer doble clic en "index.html"
+3. Se abrirá en el navegador predeterminado
+4. Tocar la pantalla para empezar (esto activa el audio)
+
+Si no abre en Chrome o Edge, clic derecho sobre index.html
+→ "Abrir con" → seleccionar Chrome o Edge.
+
+
+ESTRUCTURA DE ARCHIVOS
+──────────────────────
+bichos/
+│
+├── index.html              ← Archivo principal (abrir este)
+│
+├── assets/
+│   ├── intro1.jpg          ← Logo del colegio
+│   ├── intro2.png          ← Fondo pantallas de juego
+│   └── fondo_preguntas.png ← Fondo juego ¿Quién Soy?
+│
+├── sounds/
+│   ├── intro1.mp3          ← Música pantalla inicial BICHOS
+│   ├── intro2.mp3          ← Música pantalla ¿Quién Soy?
+│   ├── intro3.mp3          ← Música pantalla Memory
+│   ├── pop.mp3             ← Sonido letras animadas
+│   ├── aplausos.mp3        ← Sonido de acierto
+│   └── error.mp3           ← Sonido de fallo
+│
+└── images/
+    ├── abeja.jpg
+    ├── babosa.jpg
+    ├── bicho_palo.jpg
+    ├── caracol.jpg
+    ├── chinche.jpg
+    ├── cucaracha.jpg
+    ├── escarabajo.jpg
+    ├── escorpion.jpg
+    ├── gusano_de_seda.jpg
+    ├── hormiga.jpg
+    ├── luciernaga.jpg
+    ├── mantis.jpg
+    ├── mariposa.jpg
+    └── mariquita.jpg
+
+
+SECUENCIA DE LA APLICACIÓN
+───────────────────────────
+1. Pantalla de inicio    → Tocar para empezar
+2. Logo del colegio      → 3 segundos
+3. Menú principal        → Letras BICHOS + 2 botones de juego
+
+
+JUEGO 1 — ¿QUÉ BICHO SOY?
+───────────────────────────
+El juego lee en voz alta 4 pistas sobre un bicho.
+El niño debe adivinar de quién se trata eligiendo
+entre 3 fotografías.
+
+- 14 bichos en orden aleatorio
+- Voz en español femenina (síntesis de voz del navegador)
+- Confeti + aplausos al acertar
+- Sonido de error si falla (puede reintentar)
+- Botón SALIR en esquina inferior derecha
+
+
+JUEGO 2 — MEMORY DE BICHOS
+───────────────────────────
+Juego de memoria con fotografías de bichos.
+
+- 5 parejas aleatorias por partida (10 cartas)
+- Las cartas se voltean con animación 3D
+- Reverso estilo naipe clásico con erizo y ardilla
+- Efecto visual + sonido al encontrar cada pareja
+- Confeti + voz al completar todas las parejas
+- Botones OTRA VEZ y VOLVER AL MENÚ al terminar
+
+
+VOZ
+───
+La aplicación usa la síntesis de voz integrada en el navegador
+(Web Speech API). Para mejor calidad de voz en Windows:
+
+  Configuración → Hora e idioma → Voz
+  → Añadir voces → Español (España)
+  → Instalar "Microsoft Laura" o "Microsoft Elena"
+
+La voz se selecciona automáticamente al abrir la aplicación.
+
+
+NOTAS TÉCNICAS
+──────────────
+- No requiere instalación ni servidor
+- Todo el código está en un único archivo index.html
+- Las imágenes deben estar en formato JPG
+- El audio se desbloquea con el primer toque del usuario
+  (limitación de seguridad de los navegadores modernos)
+
+
+DESARROLLO
+──────────
+Versión: 1.0
+Herramienta: CSS, HTML y JavaScript
+Año: 2026

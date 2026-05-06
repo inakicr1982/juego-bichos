@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BICHOS</title>
+  <link href="https://fonts.googleapis.com/css2?family=Boogaloo&family=Fredoka+One&display=swap" rel="stylesheet">
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    html, body { width:100%; height:100%; overflow:hidden; background:#1a0a2e; font-family:'Fredoka One',cursive; cursor:none; }
+
+    /* ── Cursor ── */
+    .cursor { width:28px; height:28px; background:radial-gradient(circle,#ffe066,#ff6b35); border-radius:50%; position:fixed; pointer-events:none; z-index:9999; transform:translate(-50%,-50%); box-shadow:0 0 12px #ffe066aa; }
+
+    /* ── Screens ── */
+    .screen { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column; opacity:0; pointer-events:none; transition:opacity 0.8s ease; }
+    .screen.active { opacity:1; pointer-events:all; }
+
+    /* ── Stars ── */
+    .stars { position:fixed; inset:0; pointer-events:none; z-index:0; }
+    .star { position:absolute; background:#fff; border-radius:50%; animation:twinkle ease-in-out infinite; }
+    @keyframes twinkle { 0%,100%{ opacity:.1; transform:scale(1); } 50%{ opacity:.7; transform:scale(1.4); } }
+
+    /* ── Splash ── */
+    #splash { position:fixed; inset:0; background:#1a0a2e; display:flex; align-items:center; justify-content:center; flex-direction:column; z-index:5000; cursor:pointer; transition:opacity .6s ease; }
+    #splash.hidden { opacity:0; pointer-events:none; }
+    #splash .tap-bug { font-size:clamp(5rem,15vw,10rem); animation:bugBounce 1.2s ease-in-out infinite; filter:drop-shadow(0 0 30px #ffe06688); }
+    #splash .tap-text { font-family:'Boogaloo',cursive; font-size:clamp(1.8rem,5vw,3.5rem); color:#ffe066; margin-top:1.5rem; text-shadow:0 0 20px #ffe06699; animation:pulseGlow 1.8s ease-in-out infinite; }
+    @keyframes bugBounce { 0%,100%{ transform:translateY(0) rotate(-5deg); } 50%{ transform:translateY(-20px) rotate(5deg); } }
+
+    /* ── Screen 1 – Logo ── */
+    #screen1 { background:#fff; }
+    #screen1 img { max-width:90vw; max-height:90vh; object-fit:contain; animation:logoIn .8s cubic-bezier(.22,1,.36,1) forwards; }
+    @keyframes logoIn { from{ opacity:0; transform:scale(.85); } to{ opacity:1; transform:scale(1); } }
+
+    /* ── Screen 2 – Menú ── */
+    #screen2 { background:#1a0a2e; overflow:hidden; }
+    #screen2-bg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center; opacity:0; transition:opacity 1s ease; }
+    #screen2-bg.visible { opacity:1; }
+    .bug-deco { position:absolute; font-size:2.5rem; pointer-events:none; animation:floatBug linear infinite; opacity:.18; }
+    @keyframes floatBug { 0%{ transform:translateY(110vh) rotate(0deg); } 100%{ transform:translateY(-20vh) rotate(360deg); } }
+
+    /* ── Letters (shared) ── */
+    .letters-row { position:relative; z-index:10; display:flex; gap:clamp(.3rem,2vw,1.2rem); align-items:center; justify-content:center; flex-wrap:wrap; padding:0 1rem; }
+    .letter { font-family:'Boogaloo',cursive; font-size:clamp(4rem,12vw,11rem); line-height:1; opacity:0; transform:translateY(-80px) rotate(-15deg) scale(.4); transition:opacity .4s ease, transform .5s cubic-bezier(.22,1,.36,1); filter:drop-shadow(0 6px 18px rgba(0,0,0,.5)); text-shadow:0 4px 0 rgba(0,0,0,.3); display:inline-block; cursor:default; }
+    .letter.visible { opacity:1; transform:translateY(0) rotate(0deg) scale(1); }
+    #letters-container .letter:nth-child(1){ color:#ff4d6d; }
+    #letters-container .letter:nth-child(2){ color:#ffb347; }
+    #letters-container .letter:nth-child(3){ color:#6bff72; }
+    #letters-container .letter:nth-child(4){ color:#4dc3ff; }
+    #letters-container .letter:nth-child(5){ color:#c77dff; }
+    #letters-container .letter:nth-child(6){ color:#ffee58; }
+    .letter:hover { animation:letterWiggle .4s ease; }
+    @keyframes letterWiggle { 0%{ transform:rotate(-8deg) scale(1.1); } 30%{ transform:rotate(8deg) scale(1.15); } 60%{ transform:rotate(-5deg) scale(1.1); } 100%{ transform:rotate(0deg) scale(1); } }
+
+    /* ── Buttons (shared) ── */
+    .btn-row { position:relative; z-index:10; display:flex; gap:clamp(1rem,4vw,3rem); margin-top:clamp(1.5rem,4vh,3rem); opacity:0; transform:translateY(40px); transition:opacity .6s ease, transform .6s cubic-bezier(.22,1,.36,1); flex-wrap:wrap; justify-content:center; padding:0 1rem; }
+    .btn-row.visible { opacity:1; transform:translateY(0); }
+    #buttons-container { margin-top:clamp(2rem,5vh,4rem); }
+
+    .btn-bicho { font-family:'Boogaloo',cursive; font-size:clamp(1.3rem,3.5vw,2.4rem); padding:clamp(.8rem,2vh,1.2rem) clamp(1.5rem,4vw,3rem); border:none; border-radius:999px; cursor:pointer; position:relative; overflow:hidden; letter-spacing:.03em; transition:transform .15s ease, box-shadow .15s ease; outline:none; -webkit-tap-highlight-color:transparent; }
+    .btn-bicho::after { content:''; position:absolute; inset:0; background:rgba(255,255,255,0); transition:background .2s; }
+    .btn-bicho:hover::after { background:rgba(255,255,255,.18); }
+    .btn-bicho:active { transform:scale(.95) !important; }
+    .btn-bicho:hover  { transform:scale(1.06) rotate(-1.5deg); }
+    .btn-bicho .btn-emoji { display:inline-block; margin-right:.4em; animation:btnBugSpin 3s linear infinite; }
+    @keyframes btnBugSpin { 0%{ transform:rotate(0deg); } 50%{ transform:rotate(20deg); } 100%{ transform:rotate(0deg); } }
+
+    #btn-quiz   { background:linear-gradient(135deg,#ff4d6d,#ff9a3c); color:#fff; box-shadow:0 6px 0 #c0392b,0 10px 30px rgba(255,77,109,.45); text-shadow:0 2px 4px rgba(0,0,0,.25); }
+    #btn-memory { background:linear-gradient(135deg,#6bff72,#00c9a7); color:#1a0a2e; box-shadow:0 6px 0 #00916a,0 10px 30px rgba(107,255,114,.4); text-shadow:0 1px 2px rgba(255,255,255,.3); }
+    .btn-jugar  { background:linear-gradient(135deg,#ffe066,#ff9a3c); color:#1a0a2e; box-shadow:0 6px 0 #c07000,0 10px 30px rgba(255,200,50,.4); text-shadow:0 1px 2px rgba(255,255,255,.3); }
+    .btn-volver { background:linear-gradient(135deg,#4dc3ff,#6b72ff); color:#fff; box-shadow:0 6px 0 #2244bb,0 10px 30px rgba(77,195,255,.4); text-shadow:0 2px 4px rgba(0,0,0,.25); }
+    .btn-otra   { background:linear-gradient(135deg,#6bff72,#00c9a7); color:#1a0a2e; box-shadow:0 6px 0 #00916a,0 10px 30px rgba(107,255,114,.4); }
+
+    /* ── Screen 3 – ¿QUIÉN SOY? intro ── */
+    #screen3 { overflow:hidden; }
+    #screen3-bg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center; }
+    #qs-letters-row { margin-bottom:clamp(.5rem,2vh,1.5rem); }
+
+    /* ── Screen 4 – Juego ¿QUIÉN SOY? ── */
+    #screen4 { background:#5c3010; background-image:radial-gradient(ellipse at 20% 20%,#7a4820 0%,transparent 60%),radial-gradient(ellipse at 80% 80%,#2e1005 0%,transparent 60%); overflow:hidden; justify-content:flex-start; padding-top:clamp(1rem,3vh,2.5rem); }
+    #game-name-row { position:relative; z-index:10; display:flex; gap:clamp(.2rem,1.5vw,.8rem); align-items:center; justify-content:center; flex-wrap:wrap; padding:0 1rem; min-height:clamp(3.5rem,9vw,8rem); }
+    #game-name-row .letter { font-size:clamp(2.8rem,7.5vw,7rem); }
+    #clues-area { position:relative; z-index:10; width:100%; max-width:960px; padding:clamp(.8rem,2vw,1.5rem) clamp(1.5rem,4vw,3rem); display:flex; flex-direction:column; gap:clamp(.5rem,1.5vh,1rem); margin-top:clamp(.4rem,1.5vh,1rem); }
+    .clue-line { font-family:'Fredoka One',cursive; font-size:clamp(1rem,2.6vw,1.9rem); color:#fff9e6; background:rgba(0,0,0,.38); border-left:6px solid #ffe066; border-radius:0 12px 12px 0; padding:.45em .9em; opacity:0; transform:translateX(-30px); transition:opacity .5s ease, transform .5s cubic-bezier(.22,1,.36,1); text-shadow:0 2px 4px rgba(0,0,0,.5); line-height:1.3; text-transform:uppercase; }
+    .clue-line.visible { opacity:1; transform:translateX(0); }
+    .clue-line strong { color:#ffe066; }
+
+    /* ── Photo choice ── */
+    #photo-choice { position:relative; z-index:10; display:none; flex-direction:column; align-items:center; gap:clamp(.8rem,2vh,1.5rem); margin-top:clamp(.5rem,1.5vh,1.2rem); width:100%; }
+    #photo-choice.visible { display:flex; }
+    #soy-label { font-family:'Boogaloo',cursive; font-size:clamp(1.6rem,4.5vw,3.5rem); color:#ffe066; text-shadow:0 0 20px #ffe06699,0 3px 0 rgba(0,0,0,.4); letter-spacing:.05em; }
+    #photo-options { display:flex; gap:clamp(1rem,4vw,3rem); justify-content:center; flex-wrap:wrap; padding:0 1rem; }
+    .photo-opt { width:clamp(100px,18vw,200px); height:clamp(100px,18vw,200px); object-fit:cover; border-radius:50%; border:5px solid rgba(255,255,255,.25); cursor:pointer; transition:transform .2s ease, border-color .2s ease, box-shadow .2s ease; box-shadow:0 6px 20px rgba(0,0,0,.4); }
+    .photo-opt:hover { transform:scale(1.08); border-color:#ffe066; box-shadow:0 0 25px rgba(255,224,102,.5); }
+    .photo-opt.correct { border-color:#6bff72; box-shadow:0 0 35px rgba(107,255,114,.7); animation:popCorrect .5s ease forwards; }
+    .photo-opt.wrong   { border-color:#ff4d6d; box-shadow:0 0 25px rgba(255,77,109,.6); animation:shakeWrong .45s ease; }
+    @keyframes popCorrect { 0%{ transform:scale(1); } 50%{ transform:scale(1.2); } 100%{ transform:scale(1.1); } }
+    @keyframes shakeWrong { 0%,100%{ transform:translateX(0); } 20%{ transform:translateX(-12px); } 40%{ transform:translateX(12px); } 60%{ transform:translateX(-8px); } 80%{ transform:translateX(8px); } }
+    #bug-photo-wrap { position:relative; z-index:10; margin-top:clamp(.4rem,1.5vh,1rem); opacity:0; transform:scale(.6) rotate(-4deg); transition:opacity .7s ease, transform .7s cubic-bezier(.22,1,.36,1); }
+    #bug-photo-wrap.visible { opacity:1; transform:scale(1) rotate(0deg); }
+    #bug-photo { width:clamp(130px,20vw,240px); height:clamp(130px,20vw,240px); object-fit:cover; border-radius:50%; border:6px solid #ffe066; box-shadow:0 0 40px rgba(255,224,102,.6),0 8px 30px rgba(0,0,0,.5); }
+
+    /* ── Tap hint ── */
+    #tap-hint { position:fixed; bottom:clamp(.8rem,2.5vh,1.8rem); left:50%; transform:translateX(-50%); font-family:'Boogaloo',cursive; font-size:clamp(.95rem,2.3vw,1.5rem); color:rgba(255,249,230,.65); z-index:20; pointer-events:none; animation:pulseOpacity 2s ease-in-out infinite; white-space:nowrap; }
+    @keyframes pulseOpacity { 0%,100%{ opacity:.35; } 50%{ opacity:1; } }
+
+    /* ── Exit / nav buttons (fixed) ── */
+    #btn-salir { position:fixed; bottom:clamp(.8rem,2.5vh,1.8rem); right:clamp(.8rem,2.5vw,2rem); font-family:'Boogaloo',cursive; font-size:clamp(1rem,2.3vw,1.7rem); background:rgba(0,0,0,.55); color:#ff4d6d; border:3px solid #ff4d6d; border-radius:999px; padding:.45em 1.4em; cursor:pointer; z-index:30; transition:background .2s, transform .15s; display:none; }
+    #btn-salir.show { display:block; }
+    #btn-salir:hover { background:#ff4d6d; color:#fff; transform:scale(1.05); }
+
+    /* ── Dirt particles ── */
+    .dirt { position:absolute; border-radius:50%; background:rgba(160,100,40,.2); pointer-events:none; animation:driftDirt linear infinite; }
+    @keyframes driftDirt { 0%{ transform:translateY(0) rotate(0deg); opacity:.25; } 100%{ transform:translateY(-100vh) rotate(720deg); opacity:0; } }
+
+    /* ══════════════════════════════════════
+       SCREEN 5 – MEMORY intro
+    ══════════════════════════════════════ */
+    #screen5 { overflow:hidden; }
+    #screen5-bg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center; }
+    #mem-letters-row { margin-bottom:clamp(.5rem,2vh,1.5rem); }
+
+    /* ══════════════════════════════════════
+       SCREEN 6 – MEMORY juego
+    ══════════════════════════════════════ */
+    #screen6 {
+      background:radial-gradient(ellipse at 50% 30%, #0d4a1e 0%, #061a0b 100%);
+      overflow:hidden;
+      justify-content:center;
+      gap:0;
+    }
+
+    #memory-header {
+      position:relative; z-index:10;
+      width:100%; display:flex; align-items:center; justify-content:center;
+      padding:clamp(.5rem,1.5vh,1rem) 1rem clamp(.3rem,1vh,.8rem);
+    }
+    #memory-title {
+      font-family:'Boogaloo',cursive;
+      font-size:clamp(1.8rem,5vw,3.5rem);
+      color:#ffe066;
+      text-shadow:0 0 20px #ffe06699, 0 3px 0 rgba(0,0,0,.5);
+      letter-spacing:.08em;
+    }
+
+    /* ── Card grid ── */
+    #memory-grid {
+      position:relative; z-index:10;
+      display:grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap:clamp(.6rem,1.8vw,1.4rem);
+      padding:clamp(.5rem,2vw,1.5rem);
+      width:min(96vw, 860px);
+      margin:0 auto;
+    }
+
+    /* ── Individual card (3-D flip) ── */
+    .mem-card {
+      aspect-ratio:1/1;
+      perspective:600px;
+      cursor:pointer;
+    }
+    .mem-card-inner {
+      width:100%; height:100%;
+      position:relative;
+      transform-style:preserve-3d;
+      transition:transform .55s cubic-bezier(.4,0,.2,1);
+      border-radius:12px;
+    }
+    .mem-card.flipped .mem-card-inner { transform:rotateY(180deg); }
+    .mem-card.matched .mem-card-inner { transform:rotateY(180deg); }
+    .mem-card.matched { cursor:default; }
+
+    .mem-face {
+      position:absolute; inset:0;
+      border-radius:12px;
+      backface-visibility:hidden;
+      -webkit-backface-visibility:hidden;
+      overflow:hidden;
+    }
+
+    /* Back face – classic card back with hedgehog/squirrel design */
+    .mem-back {
+      background:linear-gradient(135deg,#1a5c2a,#0d3a18);
+      border:3px solid #2ecc71;
+      display:flex; align-items:center; justify-content:center;
+      flex-direction:column;
+      box-shadow:inset 0 0 20px rgba(0,0,0,.4);
+    }
+    .mem-back::before {
+      content:'';
+      position:absolute; inset:6px;
+      border:2px solid rgba(46,204,113,.4);
+      border-radius:8px;
+    }
+    /* Corner pips */
+    .mem-back::after {
+      content:'🦔';
+      font-size:clamp(1.2rem,3.5vw,2.2rem);
+      filter:drop-shadow(0 2px 6px rgba(0,0,0,.5));
+    }
+    .mem-back-squirrel {
+      position:absolute; bottom:4px; right:6px;
+      font-size:clamp(.7rem,2vw,1.2rem);
+      opacity:.7;
+    }
+    .mem-back-tl {
+      position:absolute; top:4px; left:6px;
+      font-size:clamp(.7rem,2vw,1.2rem);
+      opacity:.7;
+    }
+
+    /* Front face – bug photo */
+    .mem-front {
+      transform:rotateY(180deg);
+      border:3px solid #ffe066;
+      box-shadow:0 4px 15px rgba(0,0,0,.5);
+    }
+    .mem-front img {
+      width:100%; height:100%;
+      object-fit:cover;
+      display:block;
+    }
+
+    /* Matched glow pulse */
+    .mem-card.matched .mem-card-inner {
+      animation:matchedPulse .6s ease forwards;
+    }
+    @keyframes matchedPulse {
+      0%  { box-shadow:0 0 0 rgba(107,255,114,0); }
+      50% { box-shadow:0 0 30px 8px rgba(107,255,114,.8); }
+      100%{ box-shadow:0 0 15px 4px rgba(107,255,114,.4); }
+    }
+
+    /* Wrong shake */
+    .mem-card.wrong-shake .mem-card-inner {
+      animation:cardShake .4s ease;
+    }
+    @keyframes cardShake {
+      0%,100%{ transform:rotateY(180deg) translateX(0); }
+      25%    { transform:rotateY(180deg) translateX(-8px); }
+      75%    { transform:rotateY(180deg) translateX(8px); }
+    }
+
+    /* ── Memory end overlay ── */
+    #memory-end {
+      position:fixed; inset:0;
+      background:rgba(0,0,0,.75);
+      display:flex; align-items:center; justify-content:center;
+      flex-direction:column; gap:1.5rem;
+      z-index:200; opacity:0; pointer-events:none;
+      transition:opacity .5s ease;
+    }
+    #memory-end.active { opacity:1; pointer-events:all; }
+    #memory-end h2 { font-family:'Boogaloo',cursive; font-size:clamp(2.5rem,7vw,5rem); color:#ffe066; text-align:center; animation:pulseGlow 2s ease-in-out infinite; }
+    #memory-end .end-btns { display:flex; gap:2rem; flex-wrap:wrap; justify-content:center; }
+
+    /* ── Confetti canvas ── */
+    #confetti-canvas { position:fixed; inset:0; pointer-events:none; z-index:500; }
+
+    /* ── Shared animations ── */
+    @keyframes pulseGlow { 0%,100%{ text-shadow:0 0 20px #ffe06699,0 0 40px #ffe06633; } 50%{ text-shadow:0 0 40px #ffe066cc,0 0 80px #ffe06666; } }
+  </style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="stars"  id="stars"></div>
+
+<!-- ══ SPLASH ══ -->
+<div id="splash">
+  <div class="tap-bug">🐛</div>
+  <div class="tap-text">¡TOCA PARA EMPEZAR!</div>
+</div>
+
+<!-- ══ SCREEN 1: Logo ══ -->
+<div class="screen" id="screen1">
+  <img src="assets/intro1.jpg" alt="Logo del colegio">
+</div>
+
+<!-- ══ SCREEN 2: Menú ══ -->
+<div class="screen" id="screen2">
+  <img src="assets/intro2.png" alt="Intro Bichos" id="screen2-bg">
+  <div class="bug-deco" style="left:5%;  animation-duration:9s;  animation-delay:0s;">🐛</div>
+  <div class="bug-deco" style="left:15%; animation-duration:13s; animation-delay:2s;">🦋</div>
+  <div class="bug-deco" style="left:28%; animation-duration:11s; animation-delay:5s;">🐞</div>
+  <div class="bug-deco" style="left:42%; animation-duration:8s;  animation-delay:1s;">🐝</div>
+  <div class="bug-deco" style="left:60%; animation-duration:14s; animation-delay:3s;">🦗</div>
+  <div class="bug-deco" style="left:74%; animation-duration:10s; animation-delay:6s;">🪲</div>
+  <div class="bug-deco" style="left:85%; animation-duration:12s; animation-delay:4s;">🕷️</div>
+  <div class="bug-deco" style="left:92%; animation-duration:9s;  animation-delay:7s;">🐌</div>
+  <div class="letters-row" id="letters-container">
+    <span class="letter">B</span><span class="letter">I</span><span class="letter">C</span>
+    <span class="letter">H</span><span class="letter">O</span><span class="letter">S</span>
+  </div>
+  <div class="btn-row" id="buttons-container">
+    <button class="btn-bicho" id="btn-quiz"><span class="btn-emoji">🐛</span>¿QUE BICHO SOY?</button>
+    <button class="btn-bicho" id="btn-memory"><span class="btn-emoji">🦋</span>MEMORY DE BICHOS</button>
+  </div>
+</div>
+
+<!-- ══ SCREEN 3: ¿QUIÉN SOY? intro ══ -->
+<div class="screen" id="screen3">
+  <img src="assets/fondo_preguntas.png" alt="Fondo preguntas" id="screen3-bg">
+  <div class="letters-row" id="qs-letters-row"></div>
+  <div class="btn-row" id="qs-buttons">
+    <button class="btn-bicho btn-jugar"  id="btn-jugar"><span class="btn-emoji">🎮</span>JUGAR</button>
+    <button class="btn-bicho btn-volver" id="btn-volver-menu"><span class="btn-emoji">↩️</span>VOLVER</button>
+  </div>
+</div>
+
+<!-- ══ SCREEN 4: Juego ¿QUIÉN SOY? ══ -->
+<div class="screen" id="screen4">
+  <div id="game-name-row"></div>
+  <div id="clues-area"></div>
+  <div id="bug-photo-wrap"><img id="bug-photo" src="" alt="Bicho"></div>
+  <div id="photo-choice">
+    <div id="soy-label">SOY...</div>
+    <div id="photo-options"></div>
+  </div>
+  <div id="tap-hint">👆 TOCA LA PANTALLA PARA VER LA SIGUIENTE PISTA</div>
+</div>
+
+<!-- ══ SCREEN 5: MEMORY intro ══ -->
+<div class="screen" id="screen5">
+  <img src="assets/intro2.png" alt="Memory fondo" id="screen5-bg">
+  <div class="letters-row" id="mem-letters-row"></div>
+  <div class="btn-row" id="mem-buttons">
+    <button class="btn-bicho btn-jugar"  id="btn-mem-jugar"><span class="btn-emoji">🎮</span>JUGAR</button>
+    <button class="btn-bicho btn-volver" id="btn-mem-volver"><span class="btn-emoji">↩️</span>VOLVER</button>
+  </div>
+</div>
+
+<!-- ══ SCREEN 6: MEMORY juego ══ -->
+<div class="screen" id="screen6">
+  <div id="memory-header"><span id="memory-title">🦋 MEMORY DE BICHOS 🦋</span></div>
+  <div id="memory-grid"></div>
+</div>
+
+<!-- Memory end overlay -->
+<div id="memory-end">
+  <h2>🎉 ¡LO HAS CONSEGUIDO! 🎉</h2>
+  <div class="end-btns">
+    <button class="btn-bicho btn-otra"   id="btn-otra-vez"><span class="btn-emoji">🔄</span>OTRA VEZ</button>
+    <button class="btn-bicho btn-volver" id="btn-mem-fin-volver"><span class="btn-emoji">🏠</span>VOLVER AL MENÚ</button>
+  </div>
+</div>
+
+<!-- Shared fixed buttons -->
+<button id="btn-salir">🚪 SALIR</button>
+
+<canvas id="confetti-canvas"></canvas>
+
+<!-- AUDIO -->
+<audio id="audio-intro"    src="sounds/intro1.mp3"   preload="auto"></audio>
+<audio id="audio-intro2"   src="sounds/intro2.mp3"   preload="auto"></audio>
+<audio id="audio-intro3"   src="sounds/intro3.mp3"   preload="auto"></audio>
+<audio id="audio-pop"      src="sounds/pop.mp3"      preload="auto"></audio>
+<audio id="audio-aplausos" src="sounds/aplausos.mp3" preload="auto"></audio>
+<audio id="audio-error"    src="sounds/error.mp3"    preload="auto"></audio>
+
+<script>
+// ════════════════════════════════════════
+//  DATOS BICHOS
+// ════════════════════════════════════════
+const BICHOS = [
+  { nombre:"GUSANO DE SEDA", imagen:"images/gusano.jpg",
+    pistas:[["VIVO EN","UNA CAJITA CON HOJAS VERDES."],["COMO","HOJITAS DE MORERA SIN PARAR."],["MI HABILIDAD ESPECIAL ES","FABRICAR UN HILO MÁGICO DE SEDA PARA HACERME UNA MANTITA."],["MI NOMBRE EMPIEZA POR LA LETRA","G."]],
+    voz:["Vivo en una cajita con hojas verdes.","Como hojitas de morera sin parar.","Mi habilidad especial es fabricar un hilo mágico de seda para hacerme una mantita.","Mi nombre empieza por G.","¡Soy el Gusano de Seda!"] },
+  { nombre:"MARIQUITA", imagen:"images/mariquita.jpg",
+    pistas:[["VIVO EN","LAS FLORES Y EN LAS HOJAS DEL JARDÍN."],["COMO","BICHITOS MUY PEQUEÑOS QUE MOLESTAN A LAS PLANTAS."],["MI HABILIDAD ESPECIAL ES","QUE TENGO UN TRAJE ROJO CON PUNTOS NEGROS MUY BONITO."],["MI NOMBRE EMPIEZA POR LA LETRA","M."]],
+    voz:["Vivo en las flores y en las hojas del jardín.","Como bichitos muy pequeños que molestan a las plantas.","Mi habilidad especial es que tengo un traje rojo con puntos negros muy bonito.","Mi nombre empieza por M.","¡Soy la Mariquita!"] },
+  { nombre:"BICHO PALO", imagen:"images/bicho_palo.jpg",
+    pistas:[["VIVO EN","LAS RAMAS DE LOS ÁRBOLES, BIEN ESCONDIDO."],["COMO","HOJITAS VERDES Y RICAS."],["MI HABILIDAD ESPECIAL ES","JUGAR AL ESCONDITE: ¡PAREZCO UN PALITO DE VERDAD!"],["MI NOMBRE EMPIEZA POR LA LETRA","B."]],
+    voz:["Vivo escondido en las ramas de los árboles.","Como hojitas verdes y ricas.","Mi habilidad especial es jugar al escondite: ¡parezco un palito de verdad!","Mi nombre empieza por B.","¡Soy el Bicho Palo!"] },
+  { nombre:"ESCARABAJO", imagen:"images/escarabajo.jpg",
+    pistas:[["VIVO EN","LA TIERRA Y DEBAJO DE LAS PIEDRAS."],["COMO","TROCITOS DE FRUTA Y COSAS QUE ENCUENTRO EN EL SUELO."],["MI HABILIDAD ESPECIAL ES","QUE TENGO UNA ESPALDA TAN DURA COMO UN ESCUDO."],["MI NOMBRE EMPIEZA POR LA LETRA","E."]],
+    voz:["Vivo en la tierra y debajo de las piedras.","Como trocitos de fruta y cosas que encuentro en el suelo.","Mi habilidad especial es que tengo una espalda tan dura como un escudo.","Mi nombre empieza por E.","¡Soy el Escarabajo!"] },
+  { nombre:"CUCARACHA", imagen:"images/cucaracha.jpg",
+    pistas:[["VIVO EN","SITIOS OSCUROS Y ESCONDIDOS."],["COMO","LAS MIGUITAS QUE SE CAEN AL SUELO."],["MI HABILIDAD ESPECIAL ES","QUE CORRO MUY, MUY RÁPIDO SI ALGUIEN ENCIENDE LA LUZ."],["MI NOMBRE EMPIEZA POR LA LETRA","C."]],
+    voz:["Vivo en sitios oscuros y escondidos.","Como las miguitas que se caen al suelo.","Mi habilidad especial es que corro muy, muy rápido si alguien enciende la luz.","Mi nombre empieza por C.","¡Soy la Cucaracha!"] },
+  { nombre:"MANTIS", imagen:"images/mantis.jpg",
+    pistas:[["VIVO EN","LA HIERBA ALTA Y ENTRE LAS PLANTAS VERDES."],["COMO","OTROS BICHITOS QUE PASAN POR MI LADO."],["MI HABILIDAD ESPECIAL ES","PONER MIS MANOS COMO SI ESTUVIERA REZANDO."],["MI NOMBRE EMPIEZA POR LA LETRA","M."]],
+    voz:["Vivo entre la hierba alta y las plantas verdes.","Como otros bichitos que pasan por mi lado.","Mi habilidad especial es poner mis manos como si estuviera rezando.","Mi nombre empieza por M.","¡Soy la Mantis!"] },
+  { nombre:"CHINCHE", imagen:"images/chinche.jpg",
+    pistas:[["VIVO EN","LOS CAMPOS Y EN LAS PLANTAS."],["COMO","EL JUGUITO DE LAS PLANTAS."],["MI HABILIDAD ESPECIAL ES","QUE, SI ME ASUSTO, SUELTO UN OLOR MUY FUERTE PARA QUE ME DEJEN SOLA."],["MI NOMBRE EMPIEZA POR LA LETRA","C."]],
+    voz:["Vivo en los campos y en las plantas.","Como el juguito de las plantas.","Mi habilidad especial es que, si me asusto, suelto un olor muy fuerte para que me dejen sola.","Mi nombre empieza por C.","¡Soy la Chinche!"] },
+  { nombre:"BABOSA", imagen:"images/babosa.jpg",
+    pistas:[["VIVO EN","LUGARES CON AGUA Y DEBAJO DE LAS MACETAS."],["COMO","HOJAS TIERNAS Y SETAS DEL CAMPO."],["MI HABILIDAD ESPECIAL ES","QUE DEJO UN CAMINITO DE PURPURINA BRILLANTE POR DONDE PASO."],["MI NOMBRE EMPIEZA POR LA LETRA","B."]],
+    voz:["Vivo donde hay agua y debajo de las macetas.","Como hojas tiernas y setas del campo.","Mi habilidad especial es que dejo un caminito de purpurina brillante por donde paso.","Mi nombre empieza por B.","¡Soy la Babosa!"] },
+  { nombre:"CARACOL", imagen:"images/caracol.jpg",
+    pistas:[["VIVO EN","EL JARDÍN CUANDO LLUEVE Y SALE EL SOL."],["COMO","LECHUGA Y VERDURAS MUY RICAS."],["MI HABILIDAD ESPECIAL ES","QUE LLEVO MI CASITA A CUESTAS PARA DORMIR DONDE QUIERA."],["MI NOMBRE EMPIEZA POR LA LETRA","C."]],
+    voz:["Vivo en el jardín cuando llueve y sale el sol.","Como lechuga y verduras muy ricas.","Mi habilidad especial es que llevo mi casita a cuestas para dormir donde quiera.","Mi nombre empieza por C.","¡Soy el Caracol!"] },
+  { nombre:"MARIPOSA", imagen:"images/mariposa.jpg",
+    pistas:[["VIVO EN","LOS CAMPOS, VOLANDO DE FLOR EN FLOR."],["COMO","EL ALMÍBAR DULCE QUE TIENEN LAS FLORES."],["MI HABILIDAD ESPECIAL ES","QUE ANTES ERA UNA ORUGA Y AHORA TENGO ALAS DE COLORES."],["MI NOMBRE EMPIEZA POR LA LETRA","M."]],
+    voz:["Vivo volando de flor en flor.","Como el almíbar dulce que tienen las flores.","Mi habilidad especial es que antes era una oruga y ahora tengo alas de colores.","Mi nombre empieza por M.","¡Soy la Mariposa!"] },
+  { nombre:"ESCORPION", imagen:"images/escorpion.jpg",
+    pistas:[["VIVO EN","AGUJERITOS ESCONDIDOS DEBAJO DE LAS ROCAS."],["COMO","BICHITOS Y PEQUEÑAS ARAÑAS."],["MI HABILIDAD ESPECIAL ES","QUE TENGO UNA COLITA QUE SE DOBLA Y PINCHA SI ME MOLESTAN."],["MI NOMBRE EMPIEZA POR LA LETRA","E."]],
+    voz:["Vivo escondido en agujeritos debajo de las rocas.","Como bichitos y pequeñas arañas.","Mi habilidad especial es que tengo una colita que se dobla y pincha si me molestan.","Mi nombre empieza por E.","¡Soy el Escorpión!"] },
+  { nombre:"ABEJA", imagen:"images/abeja.jpg",
+    pistas:[["VIVO EN","UNA CASITA CON MUCHAS HERMANAS QUE SE LLAMA COLMENA."],["COMO","EL POLEN DE LAS FLORES DE COLORES."],["MI HABILIDAD ESPECIAL ES","QUE FABRICO LA MIEL DULCE QUE TANTO TE GUSTA."],["MI NOMBRE EMPIEZA POR LA LETRA","A."]],
+    voz:["Vivo en una casita con muchas hermanas que se llama colmena.","Como el polen de las flores de colores.","Mi habilidad especial es que fabrico la miel dulce que tanto te gusta.","Mi nombre empieza por A.","¡Soy la Abeja!"] },
+  { nombre:"LUCIERNAGA", imagen:"images/luciernaga.jpg",
+    pistas:[["VIVO EN","EL CAMPO CUANDO LLEGA LA NOCHE."],["COMO","POLEN Y COSAS RICAS DE LAS FLORES."],["MI HABILIDAD ESPECIAL ES","QUE MI CULITO BRILLA COMO UNA LINTERNA EN LA OSCURIDAD."],["MI NOMBRE EMPIEZA POR LA LETRA","L."]],
+    voz:["Vivo en el campo cuando llega la noche.","Como polen y cosas ricas de las flores.","Mi habilidad especial es que mi culito brilla como una linterna en la oscuridad.","Mi nombre empieza por L.","¡Soy la Luciérnaga!"] },
+  { nombre:"HORMIGA", imagen:"images/hormiga.jpg",
+    pistas:[["VIVO EN","UN PALACIO DEBAJO DE LA TIERRA CON MUCHOS TÚNELES."],["COMO","MIGUITAS DE PAN Y SEMILLAS QUE ENCUENTRO."],["MI HABILIDAD ESPECIAL ES","QUE SOY MUY FUERTE Y TRABAJO SIEMPRE CON MIS AMIGAS."],["MI NOMBRE EMPIEZA POR LA LETRA","H."]],
+    voz:["Vivo en un palacio debajo de la tierra con muchos túneles.","Como miguitas de pan y semillas que encuentro.","Mi habilidad especial es que soy muy fuerte y trabajo siempre con mis amigas.","Mi nombre empieza por H.","¡Soy la Hormiga!"] }
+];
+
+// ════════════════════════════════════════
+//  VOICE (Web Speech API)
+//  Uses Google's es-ES TTS when available
+//  (Chrome/Edge on Windows ship with it)
+// ════════════════════════════════════════
+let spainVoice = null;
+
+function initVoice() {
+  const pick = () => {
+    const all = speechSynthesis.getVoices();
+    if (!all.length) return;
+
+    // Priority list: Google es-ES > Microsoft es-ES > any es-ES > any es
+    const googleEs  = all.find(v => /google/i.test(v.name) && v.lang === 'es-ES');
+    const msElena   = all.find(v => /Elena|Laura|Elvira/i.test(v.name) && v.lang.startsWith('es'));
+    const msEs      = all.find(v => v.lang === 'es-ES');
+    const anyEs     = all.find(v => v.lang.startsWith('es'));
+    spainVoice = googleEs || msElena || msEs || anyEs || all[0];
+  };
+  speechSynthesis.onvoiceschanged = pick;
+  pick();
+}
+
+function speak(text, onEnd) {
+  if (!window.speechSynthesis) { if(onEnd) onEnd(); return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.voice  = spainVoice;
+  u.lang   = 'es-ES';
+  u.rate   = 0.85;
+  u.pitch  = 1.15;   // slightly higher = warmer, less metallic
+  u.volume = 1;
+  if (onEnd) u.onend = onEnd;
+  // Chrome bug workaround: re-queue if canceled mid-speak
+  u.onerror = () => { if(onEnd) onEnd(); };
+  speechSynthesis.speak(u);
+}
+
+function stopSpeech() { if(window.speechSynthesis) speechSynthesis.cancel(); }
+
+initVoice();
+
+// ════════════════════════════════════════
+//  CONFETTI
+// ════════════════════════════════════════
+const confCanvas = document.getElementById('confetti-canvas');
+const confCtx    = confCanvas.getContext('2d');
+let confParts = [], confRAF = null;
+
+function resizeConf() { confCanvas.width=window.innerWidth; confCanvas.height=window.innerHeight; }
+window.addEventListener('resize', resizeConf); resizeConf();
+
+function launchConfetti(count=180) {
+  confParts = [];
+  for(let i=0;i<count;i++) confParts.push({
+    x:Math.random()*confCanvas.width, y:-10-Math.random()*200,
+    w:8+Math.random()*8, h:4+Math.random()*6,
+    color:['#ff4d6d','#ffb347','#6bff72','#4dc3ff','#c77dff','#ffee58','#fff'][Math.floor(Math.random()*7)],
+    vx:(Math.random()-.5)*3, vy:2+Math.random()*4,
+    rot:Math.random()*360, rotV:(Math.random()-.5)*8
+  });
+  if(confRAF) cancelAnimationFrame(confRAF);
+  animConf();
+  setTimeout(stopConfetti, 4000);
+}
+
+function animConf() {
+  confCtx.clearRect(0,0,confCanvas.width,confCanvas.height);
+  confParts.forEach(p => {
+    p.x+=p.vx; p.y+=p.vy; p.rot+=p.rotV; p.vy+=0.09;
+    if(p.y>confCanvas.height+20){p.y=-10;p.x=Math.random()*confCanvas.width;}
+    confCtx.save(); confCtx.translate(p.x,p.y); confCtx.rotate(p.rot*Math.PI/180);
+    confCtx.fillStyle=p.color; confCtx.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+    confCtx.restore();
+  });
+  confRAF = requestAnimationFrame(animConf);
+}
+
+function stopConfetti() {
+  if(confRAF){cancelAnimationFrame(confRAF);confRAF=null;}
+  confCtx.clearRect(0,0,confCanvas.width,confCanvas.height);
+  confParts=[];
+}
+
+// ════════════════════════════════════════
+//  CORE HELPERS
+// ════════════════════════════════════════
+const cursor   = document.getElementById('cursor');
+const screen1  = document.getElementById('screen1');
+const screen2  = document.getElementById('screen2');
+const screen3  = document.getElementById('screen3');
+const screen4  = document.getElementById('screen4');
+const screen5  = document.getElementById('screen5');
+const screen6  = document.getElementById('screen6');
+const bg2      = document.getElementById('screen2-bg');
+const btnsMenu = document.getElementById('buttons-container');
+const menuLetters = document.querySelectorAll('#letters-container .letter');
+const audioIntro  = document.getElementById('audio-intro');
+const audioIntro2 = document.getElementById('audio-intro2');
+const audioIntro3 = document.getElementById('audio-intro3');
+const audioPop    = document.getElementById('audio-pop');
+const audioApls   = document.getElementById('audio-aplausos');
+const audioError  = document.getElementById('audio-error');
+
+document.addEventListener('mousemove', e => { cursor.style.left=e.clientX+'px'; cursor.style.top=e.clientY+'px'; });
+
+// Stars
+const starsEl = document.getElementById('stars');
+for(let i=0;i<80;i++){
+  const s=document.createElement('div'); s.className='star';
+  const sz=Math.random()*3+1;
+  s.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}%;top:${Math.random()*100}%;animation-duration:${2+Math.random()*4}s;animation-delay:${Math.random()*4}s;`;
+  starsEl.appendChild(s);
+}
+
+const COLORS=['#ff4d6d','#ffb347','#6bff72','#4dc3ff','#c77dff','#ffee58'];
+
+function showScreen(hide, show) {
+  if(hide) hide.classList.remove('active');
+  setTimeout(()=> show && show.classList.add('active'), 250);
+}
+
+function playPop() { try{const c=audioPop.cloneNode();c.volume=.7;c.play().catch(()=>{});}catch(e){} }
+
+function stopAllMusic() {
+  [audioIntro,audioIntro2,audioIntro3].forEach(a=>{try{a.pause();a.currentTime=0;}catch(e){}});
+}
+
+function shuffle(arr) {
+  const a=[...arr];
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+
+function buildLetters(container, text, withPop, withHover, cb) {
+  container.innerHTML='';
+  const chars=text.split('');
+  const spans=[]; let ci=0;
+  chars.forEach(ch=>{
+    if(ch===' '){const sp=document.createElement('span');sp.style.cssText='display:inline-block;width:clamp(.6rem,2.5vw,1.5rem);';container.appendChild(sp);return;}
+    const span=document.createElement('span'); span.className='letter'; span.textContent=ch;
+    span.style.color=COLORS[ci%COLORS.length]; ci++;
+    if(withHover) span.addEventListener('mouseenter',playPop);
+    container.appendChild(span); spans.push(span);
+  });
+  spans.forEach((sp,i)=>{
+    setTimeout(()=>{
+      sp.classList.add('visible');
+      if(withPop) playPop();
+      if(i===spans.length-1&&cb) setTimeout(cb,300);
+    },i*450);
+  });
+}
+
+// ════════════════════════════════════════
+//  SPLASH
+// ════════════════════════════════════════
+const splash = document.getElementById('splash');
+
+function startSequence() {
+  audioIntro.play().then(()=>{audioIntro.pause();audioIntro.currentTime=0;}).catch(()=>{});
+  splash.classList.add('hidden');
+  setTimeout(()=>splash.remove(),700);
+  document.documentElement.requestFullscreen().catch(()=>{});
+
+  screen1.classList.add('active');
+  setTimeout(()=>{
+    showScreen(screen1,screen2);
+    setTimeout(()=>{
+      bg2.classList.add('visible');
+      audioIntro.currentTime=0; audioIntro.volume=0.8; audioIntro.play().catch(()=>{});
+      setTimeout(()=>{
+        menuLetters.forEach((l,i)=>setTimeout(()=>{l.classList.add('visible');playPop();},i*500));
+        setTimeout(()=>btnsMenu.classList.add('visible'), menuLetters.length*500+10000);
+      },5000);
+    },400);
+  },3000);
+}
+
+splash.addEventListener('click', startSequence);
+splash.addEventListener('touchstart', startSequence, {passive:true});
+menuLetters.forEach(l=>l.addEventListener('mouseenter',playPop));
+
+// ════════════════════════════════════════
+//  MENU → SCREEN 3 (¿QUIÉN SOY? intro)
+// ════════════════════════════════════════
+document.getElementById('btn-quiz').addEventListener('click',()=>{
+  stopAllMusic(); stopSpeech();
+  showScreen(screen2,screen3);
+  const qsRow=document.getElementById('qs-letters-row');
+  const qsBtns=document.getElementById('qs-buttons');
+  qsBtns.classList.remove('visible'); qsRow.innerHTML='';
+  setTimeout(()=>{
+    audioIntro2.currentTime=0; audioIntro2.volume=0.8; audioIntro2.play().catch(()=>{});
+    buildLetters(qsRow,'QUIEN SOY',true,true,()=>{
+      setTimeout(()=>qsBtns.classList.add('visible'),10000);
+    });
+  },400);
+});
+
+document.getElementById('btn-volver-menu').addEventListener('click',()=>{
+  stopAllMusic(); stopSpeech();
+  showScreen(screen3,screen2);
+  setTimeout(()=>{audioIntro.currentTime=0;audioIntro.volume=0.8;audioIntro.play().catch(()=>{});},400);
+});
+
+// ════════════════════════════════════════
+//  JUEGO ¿QUIÉN SOY?
+// ════════════════════════════════════════
+let gameQueue=[],currentBugIdx=0,currentClueIdx=0,gamePhase='idle',gameListening=false;
+const gameNameRow=document.getElementById('game-name-row');
+const cluesArea=document.getElementById('clues-area');
+const bugPhotoWrap=document.getElementById('bug-photo-wrap');
+const bugPhoto=document.getElementById('bug-photo');
+const photoChoice=document.getElementById('photo-choice');
+const photoOptions=document.getElementById('photo-options');
+const tapHint=document.getElementById('tap-hint');
+const btnSalir=document.getElementById('btn-salir');
+
+document.getElementById('btn-jugar').addEventListener('click',()=>{
+  stopAllMusic(); stopSpeech();
+  gameQueue=shuffle(BICHOS); currentBugIdx=0;
+  showScreen(screen3,screen4);
+  screen4.querySelectorAll('.dirt').forEach(d=>d.remove());
+  for(let i=0;i<20;i++){
+    const d=document.createElement('div'); d.className='dirt';
+    const sz=8+Math.random()*25;
+    d.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}%;bottom:-50px;animation-duration:${7+Math.random()*9}s;animation-delay:${Math.random()*7}s;`;
+    screen4.appendChild(d);
+  }
+  btnSalir.classList.add('show');
+  setTimeout(()=>loadBug(0),400);
+});
+
+function loadBug(idx){
+  currentClueIdx=0; gamePhase='clue'; gameListening=false; stopSpeech();
+  cluesArea.innerHTML=''; bugPhotoWrap.classList.remove('visible'); bugPhoto.src='';
+  photoChoice.classList.remove('visible'); photoOptions.innerHTML=''; gameNameRow.innerHTML='';
+  tapHint.style.display='block'; tapHint.textContent='👆 TOCA LA PANTALLA PARA VER LA SIGUIENTE PISTA';
+  setTimeout(()=>{gameListening=true;},300);
+}
+
+function showNextClue(){
+  const b=gameQueue[currentBugIdx];
+  if(currentClueIdx>=b.pistas.length) return;
+  const[label,text]=b.pistas[currentClueIdx]; const voiceText=b.voz[currentClueIdx];
+  const line=document.createElement('div'); line.className='clue-line';
+  line.innerHTML=`<strong>${label}:</strong> ${text}`;
+  cluesArea.appendChild(line);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>line.classList.add('visible')));
+  gameListening=false;
+  speak(voiceText,()=>{gameListening=true;});
+  currentClueIdx++;
+  if(currentClueIdx===b.pistas.length){ gamePhase='showphoto'; tapHint.textContent='👆 TOCA PARA ADIVINAR QUIÉN SOY'; }
+}
+
+function showPhotoChoice(){
+  const b=gameQueue[currentBugIdx];
+  tapHint.style.display='none'; gameListening=false; stopSpeech();
+  const others=shuffle(BICHOS.filter(x=>x.imagen!==b.imagen));
+  const wrongs=[others[0],others[1]];
+  const correctPos=Math.floor(Math.random()*3);
+  const opts=[]; let wi=0;
+  for(let i=0;i<3;i++) opts.push(i===correctPos?{img:b.imagen,correct:true}:{img:wrongs[wi++].imagen,correct:false});
+  photoOptions.innerHTML='';
+  opts.forEach(opt=>{
+    const img=document.createElement('img'); img.className='photo-opt'; img.src=opt.img;
+    img.addEventListener('click',e=>{e.stopPropagation();handlePhotoClick(img,opt.correct);});
+    photoOptions.appendChild(img);
+  });
+  photoChoice.classList.add('visible');
+  speak('¿Quién soy? ¡Toca mi foto!',()=>{gamePhase='choosing';gameListening=true;});
+}
+
+function handlePhotoClick(imgEl,isCorrect){
+  if(gamePhase!=='choosing') return;
+  if(isCorrect){
+    imgEl.classList.add('correct'); gamePhase='done'; gameListening=false;
+    photoOptions.querySelectorAll('.photo-opt').forEach(el=>{if(el!==imgEl)el.style.opacity='0.3';el.style.pointerEvents='none';});
+    audioApls.currentTime=0; audioApls.volume=0.9; audioApls.play().catch(()=>{});
+    launchConfetti();
+    const b=gameQueue[currentBugIdx];
+    speak(b.voz[4],()=>{
+      gameNameRow.innerHTML='';
+      buildLetters(gameNameRow,b.nombre,false,false,()=>{
+        gameListening=true;
+        tapHint.style.display='block';
+        tapHint.textContent=currentBugIdx<gameQueue.length-1?'👆 TOCA PARA CONTINUAR CON EL SIGUIENTE BICHO':'👆 TOCA PARA VOLVER AL MENÚ';
+      });
+    });
+  } else {
+    imgEl.classList.add('wrong'); imgEl.style.pointerEvents='none';
+    audioError.currentTime=0; audioError.volume=0.9; audioError.play().catch(()=>{});
+    speak('¡Uy! Esa no es. ¡Prueba otra!',()=>{imgEl.classList.remove('wrong');imgEl.style.pointerEvents='auto';});
+  }
+}
+
+function nextBug(){
+  stopConfetti(); stopSpeech(); currentBugIdx++;
+  if(currentBugIdx>=gameQueue.length){endGameQuiz();return;}
+  tapHint.style.display='none'; gameListening=false;
+  setTimeout(()=>{tapHint.style.display='block';loadBug(currentBugIdx);},500);
+}
+
+function endGameQuiz(){
+  stopConfetti(); stopSpeech(); btnSalir.classList.remove('show'); gameListening=false;
+  goToScreen3();
+}
+
+screen4.addEventListener('click',()=>{
+  if(!gameListening) return;
+  if(gamePhase==='clue') showNextClue();
+  else if(gamePhase==='showphoto') showPhotoChoice();
+  else if(gamePhase==='done') nextBug();
+});
+
+btnSalir.addEventListener('click',e=>{
+  e.stopPropagation(); stopConfetti(); stopSpeech();
+  btnSalir.classList.remove('show'); gameListening=false;
+  // figure out which game is active
+  if(screen4.classList.contains('active')) goToScreen3();
+});
+
+function goToScreen3(){
+  showScreen(screen4,screen3);
+  document.getElementById('qs-buttons').classList.add('visible');
+  setTimeout(()=>{audioIntro2.currentTime=0;audioIntro2.volume=0.8;audioIntro2.play().catch(()=>{});},400);
+}
+
+// ════════════════════════════════════════
+//  MENU → SCREEN 5 (MEMORY intro)
+// ════════════════════════════════════════
+document.getElementById('btn-memory').addEventListener('click',()=>{
+  stopAllMusic(); stopSpeech();
+  showScreen(screen2,screen5);
+
+  const memRow=document.getElementById('mem-letters-row');
+  const memBtns=document.getElementById('mem-buttons');
+  memBtns.classList.remove('visible'); memRow.innerHTML='';
+
+  setTimeout(()=>{
+    audioIntro3.currentTime=0; audioIntro3.volume=0.8; audioIntro3.play().catch(()=>{});
+    // After 5s show letters
+    setTimeout(()=>{
+      buildLetters(memRow,'MEMORY',true,true,()=>{
+        setTimeout(()=>memBtns.classList.add('visible'),2000);
+      });
+    },5000);
+  },400);
+});
+
+document.getElementById('btn-mem-volver').addEventListener('click',()=>{
+  stopAllMusic(); stopSpeech();
+  showScreen(screen5,screen2);
+  setTimeout(()=>{audioIntro.currentTime=0;audioIntro.volume=0.8;audioIntro.play().catch(()=>{});},400);
+});
+
+// ════════════════════════════════════════
+//  MEMORY JUEGO
+// ════════════════════════════════════════
+const PAIRS_COUNT = 5;
+let memCards = [];      // DOM elements
+let memFlipped = [];    // currently face-up (not matched)
+let memMatched = 0;
+let memLocked = false;
+
+document.getElementById('btn-mem-jugar').addEventListener('click',()=>{
+  stopAllMusic(); stopSpeech();
+  showScreen(screen5,screen6);
+  setTimeout(startMemory,400);
+});
+
+function startMemory(){
+  const grid=document.getElementById('memory-grid');
+  grid.innerHTML=''; memCards=[]; memFlipped=[]; memMatched=0; memLocked=false;
+
+  // Pick PAIRS_COUNT random bugs
+  const chosen=shuffle(BICHOS).slice(0,PAIRS_COUNT);
+  // Duplicate for pairs
+  const deck=shuffle([...chosen,...chosen]);
+
+  deck.forEach((bug,i)=>{
+    const card=document.createElement('div');
+    card.className='mem-card';
+    card.innerHTML=`
+      <div class="mem-card-inner">
+        <div class="mem-face mem-back">
+          <span class="mem-back-tl">🐿️</span>
+          <span class="mem-back-squirrel">🦔</span>
+        </div>
+        <div class="mem-face mem-front">
+          <img src="${bug.imagen}" alt="${bug.nombre}">
+        </div>
+      </div>`;
+    card.dataset.imagen=bug.imagen;
+    card.dataset.nombre=bug.nombre;
+    card.addEventListener('click',()=>flipCard(card));
+    grid.appendChild(card);
+    memCards.push(card);
+  });
+}
+
+function flipCard(card){
+  if(memLocked) return;
+  if(card.classList.contains('flipped')) return;
+  if(card.classList.contains('matched')) return;
+
+  card.classList.add('flipped');
+  playPop();
+  memFlipped.push(card);
+
+  if(memFlipped.length===2) checkMatch();
+}
+
+function checkMatch(){
+  memLocked=true;
+  const[a,b]=memFlipped;
+  if(a.dataset.imagen===b.dataset.imagen){
+    // MATCH
+    setTimeout(()=>{
+      a.classList.add('matched'); b.classList.add('matched');
+      a.classList.remove('flipped'); b.classList.remove('flipped');
+      // small burst confetti
+      launchConfetti(60);
+      // play a short positive sound
+      try{const c=audioApls.cloneNode();c.volume=0.6;c.play().catch(()=>{});}catch(e){}
+      memFlipped=[]; memLocked=false; memMatched++;
+      if(memMatched===PAIRS_COUNT) setTimeout(showMemoryEnd,700);
+    },600);
+  } else {
+    // NO MATCH
+    setTimeout(()=>{
+      a.classList.add('wrong-shake'); b.classList.add('wrong-shake');
+      try{const c=audioError.cloneNode();c.volume=0.5;c.play().catch(()=>{});}catch(e){}
+      setTimeout(()=>{
+        a.classList.remove('flipped','wrong-shake');
+        b.classList.remove('flipped','wrong-shake');
+        memFlipped=[]; memLocked=false;
+      },450);
+    },800);
+  }
+}
+
+function showMemoryEnd(){
+  launchConfetti(220);
+  speak('¡Enhorabuena! ¡Has encontrado todas las parejas!');
+  document.getElementById('memory-end').classList.add('active');
+}
+
+document.getElementById('btn-otra-vez').addEventListener('click',()=>{
+  stopConfetti();
+  document.getElementById('memory-end').classList.remove('active');
+  setTimeout(startMemory,300);
+});
+
+document.getElementById('btn-mem-fin-volver').addEventListener('click',()=>{
+  stopConfetti(); stopSpeech();
+  document.getElementById('memory-end').classList.remove('active');
+  showScreen(screen6,screen2);
+  setTimeout(()=>{audioIntro.currentTime=0;audioIntro.volume=0.8;audioIntro.play().catch(()=>{});},400);
+});
+
+</script>
+</body>
+</html>
